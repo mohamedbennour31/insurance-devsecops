@@ -44,6 +44,11 @@ jobs:
           ignore-unfixed: true
           exit-code: "1"
 
+      - name: Debug Trivy CRITICAL table
+        if: failure()
+        run: |
+          trivy image --severity CRITICAL --ignore-unfixed ${{ env.IMAGE_NAME }}:${{ github.sha }}
+
       - name: Generate SBOM with Syft
         uses: anchore/sbom-action@v0
         with:
