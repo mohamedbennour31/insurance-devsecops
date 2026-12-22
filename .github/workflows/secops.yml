@@ -31,6 +31,9 @@ jobs:
       - name: Build Docker image
         run: docker build -t ${{ env.IMAGE_NAME }}:${{ github.sha }} .
 
+      - name: Prepare reports directory
+        run: mkdir -p reports
+
       - name: Run Trivy image scan (blocking on fixable CRITICAL)
         uses: aquasecurity/trivy-action@master
         with:
