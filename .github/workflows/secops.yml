@@ -68,23 +68,52 @@ jobs:
         run: |
           python - <<'EOF'
           import json
+          import os
           from collections import Counter
           from pathlib import Path
 
           path = Path("reports/grype.json")
-          summary = Path("${{ github.step_summary }}")
+          summary_path = os.environ.get("GITHUB_STEP_SUMMARY")
+          summary = Path(summary_path) if summary_path else None
+
+          def write_summary(text: str) -> None:
+              if summary:
+                  with summary.open("a", encoding="utf-8") as fh:
+                      fh.write(text)
+              else:
+                  print(text)
+
           if not path.exists():
-              summary.write_text("\n### Grype SBOM Scan\nNo `reports/grype.json` generated.\n")
+              write_summary("\n### Grype SBOM Scan\nNo `reports/grype.json` file was generated.\n")
               raise SystemExit(0)
 
-          data = json.loads(path.read_text(encoding="utf-8"))
-          counts = Counter(m.get("vulnerability", {}).get("severity", "Unknown") for m in data.get("matches", []))
-          lines = [
-              "\n### Grype SBOM Scan (Informational)",
-              f"- Total matches: **{sum(counts.values())}**",
-              f"- Critical: **{counts.get('Critical', 0)}** | High: **{counts.get('High', 0)}** | Medium: **{counts.get('Medium', 0)}** | Low: **{counts.get('Low', 0)}**",
-          ]
-          summary.write_text(summary.read_text(encoding="utf-8") + "\n".join(lines) + "\n", encoding="utf-8")
+          raw = path.read_text(encoding="utf-8", errors="replace").strip()
+          if not raw:
+              write_summary("\n### Grype SBOM Scan\n`reports/grype.json` is empty (check the Grype step logs).\n")
+              raise SystemExit(0)
+
+          try:
+              data = json.loads(raw)
+          except json.JSONDecodeError as exc:
+              preview = raw[:300].replace("`", "'")
+              write_summary(
+                  f"\n### Grype SBOM Scan\nInvalid JSON in `reports/grype.json` ({exc}). Preview: `{preview}`\n"
+              )
+              raise SystemExit(0)
+
+          matches = data.get("matches") or []
+          counts = Counter(
+              (m.get("vulnerability") or {}).get("severity", "Unknown")
+              for m in matches
+          )
+          write_summary(
+              "\n### Grype SBOM Scan (Informational)\n"
+              f"- Total matches: **{len(matches)}**\n"
+              f"- Critical: **{counts.get('Critical', 0)}** | "
+              f"High: **{counts.get('High', 0)}** | "
+              f"Medium: **{counts.get('Medium', 0)}** | "
+              f"Low: **{counts.get('Low', 0)}**\n"
+          )
           EOF
 
       - name: Upload audit artifacts
