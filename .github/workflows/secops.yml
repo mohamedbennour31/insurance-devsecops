@@ -29,7 +29,7 @@ jobs:
         uses: docker/setup-buildx-action@v3
 
       - name: Build Docker image
-        run: docker build -t ${{ env.IMAGE_NAME }}:${{ github.sha }} .
+        run: docker build --pull -t ${{ env.IMAGE_NAME }}:${{ github.sha }} .
 
       - name: Prepare reports directory
         run: mkdir -p reports
