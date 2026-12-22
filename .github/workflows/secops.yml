@@ -57,12 +57,35 @@ jobs:
           output-file: reports/sbom.cdx.json
 
       - name: Scan SBOM with Grype (non-blocking)
-        uses: anchore/scan-action@v3
         continue-on-error: true
-        with:
-          sbom: reports/sbom.cdx.json
-          output-format: json
-          fail-build: false
+        run: |
+          mkdir -p reports
+          grype sbom:reports/sbom.cdx.json -o json > reports/grype.json
+          grype sbom:reports/sbom.cdx.json -o table >> "$GITHUB_STEP_SUMMARY" || true
+
+      - name: Summarize Grype findings
+        if: always()
+        run: |
+          python - <<'EOF'
+          import json
+          from collections import Counter
+          from pathlib import Path
+
+          path = Path("reports/grype.json")
+          summary = Path("${{ github.step_summary }}")
+          if not path.exists():
+              summary.write_text("\n### Grype SBOM Scan\nNo `reports/grype.json` generated.\n")
+              raise SystemExit(0)
+
+          data = json.loads(path.read_text(encoding="utf-8"))
+          counts = Counter(m.get("vulnerability", {}).get("severity", "Unknown") for m in data.get("matches", []))
+          lines = [
+              "\n### Grype SBOM Scan (Informational)",
+              f"- Total matches: **{sum(counts.values())}**",
+              f"- Critical: **{counts.get('Critical', 0)}** | High: **{counts.get('High', 0)}** | Medium: **{counts.get('Medium', 0)}** | Low: **{counts.get('Low', 0)}**",
+          ]
+          summary.write_text(summary.read_text(encoding="utf-8") + "\n".join(lines) + "\n", encoding="utf-8")
+          EOF
 
       - name: Upload audit artifacts
         if: always()
