@@ -67,14 +67,13 @@ jobs:
 
       - name: Debug Trivy CRITICAL table
         if: failure()
-        run: trivy image --severity CRITICAL --ignore-unfixed ${{ env.IMAGE_NAME }}:${{ github.sha }}
-
-      - name: Generate SBOM with Syft
-        uses: anchore/sbom-action@v0
+        uses: aquasecurity/trivy-action@master
         with:
-          image: ${{ env.IMAGE_NAME }}:${{ github.sha }}
-          format: cyclonedx-json
-          output-file: reports/sbom.cdx.json
+          image-ref: ${{ env.IMAGE_NAME }}:${{ github.sha }}
+          format: table
+          severity: CRITICAL
+          ignore-unfixed: true
+          exit-code: "0"
 
       - name: Scan SBOM with Grype (non-blocking)
         continue-on-error: true
