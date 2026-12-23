@@ -19,6 +19,7 @@ flowchart TD
   R6 -- "main (après CI)" --> CD7["[7] CD GHCR + Cosign OIDC"]
   CD7 --> SYNC8["[8] Sync Docker Desktop (latest-ci)"]
   SYNC8 -. "bonus local" .-> K9["[9] kind + Kyverno + Falco"]
+```
 
 ---
 
