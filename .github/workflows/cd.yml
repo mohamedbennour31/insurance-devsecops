@@ -55,7 +55,7 @@ jobs:
     runs-on: [self-hosted, docker-desktop]
     steps:
       - name: Pull image into Docker Desktop
-        shell: pwsh
+        shell: powershell
         run: |
           $sha = "${{ github.event.workflow_run.head_sha || github.sha }}"
           $img = "ghcr.io/${{ github.repository_owner }}/tendanz-quote-api:$sha"
