@@ -1,0 +1,55 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: tendanz-quote-api
+  namespace: insurance
+  labels:
+    app: tendanz-quote-api
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: tendanz-quote-api
+  template:
+    metadata:
+      labels:
+        app: tendanz-quote-api
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: quote-api
+          image: ghcr.io/mohamedbennour31/tendanz-quote-api@sha256:28c2b6a9850568a1cecfdbf17b154f22f9c5051798fb6d63c1827af7b85ec74c
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8000
+              name: http
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "128Mi"
+            limits:
+              cpu: "500m"
+              memory: "512Mi"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: tendanz-quote-api
+  namespace: insurance
+spec:
+  selector:
+    app: tendanz-quote-api
+  ports:
+    - port: 80
+      targetPort: http

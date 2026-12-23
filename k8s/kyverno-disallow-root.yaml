@@ -1,0 +1,39 @@
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: disallow-root-containers
+spec:
+  validationActions:
+    - Deny
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["pods"]
+  matchConditions:
+    - name: exclude-system-namespaces
+      expression: >
+        !object.metadata.namespace.startsWith('kube-') &&
+        object.metadata.namespace != 'kyverno' &&
+        object.metadata.namespace != 'falco'
+  validations:
+    - message: "Root containers are not allowed: set runAsNonRoot=true and avoid UID 0."
+      expression: >
+        (
+          object.spec.?securityContext.?runAsNonRoot.orValue(false) == true &&
+          object.spec.?securityContext.?runAsUser.orValue(10001) > 0
+        ) &&
+        (
+          object.spec.containers +
+          object.spec.?initContainers.orValue([]) +
+          object.spec.?ephemeralContainers.orValue([])
+        ).all(c,
+          c.?securityContext.?runAsNonRoot.orValue(
+            object.spec.?securityContext.?runAsNonRoot.orValue(false)
+          ) == true &&
+          c.?securityContext.?runAsUser.orValue(
+            object.spec.?securityContext.?runAsUser.orValue(10001)
+          ) > 0 &&
+          c.?securityContext.?allowPrivilegeEscalation.orValue(false) == false
+        )
