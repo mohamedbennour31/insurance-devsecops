@@ -104,14 +104,12 @@ docker stop tendanz-api
 docker run --rm -v "${PWD}\infra:/infra" aquasec/trivy config --tf-vars /infra/terraform.tfvars.example --severity HIGH,CRITICAL --exit-code 1 /infra
 ```
 
-### Bonus Kubernetes (`kind-devsecops`)
-
 - **Kyverno (`v1.20.0`) :** bloque les pods root via `disallow-root-containers`.
 - **Falco (`v0.40+`, eBPF) :** surveille l'exécution dans le namespace `insurance`.
 
 ---
 
-## 5. Questions courtes (à compléter avant soumission)
+## 5. Questions courtes 
 
 1. **Pourquoi ne pas bloquer toutes les vulnérabilités (y compris sans correctif) ?** Pour éviter de paralyser la livraison à cause de certaines CVEs et garder la visibilité dans les rapports.
 2. **Quelle limite a un scan d'image statique face à DORA ?** Il ne couvre pas les comportements malveillants en production.
