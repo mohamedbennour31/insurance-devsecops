@@ -85,31 +85,6 @@ docker stop tendanz-api
 
 ---
 
-## 5. Questions
-
-**1. Pourquoi bloquer uniquement les vulnérabilités critiques qui ont un correctif ? Que feriez-vous d'une vulnérabilité critique sans correctif ?**
-Bloquer sur des failles sans correctif paralyse les déploiements sans solution immédiate. On bloque donc uniquement les `CRITICAL` corrigeables pour forcer une action rapide. Pour une faille sans correctif : je la documente comme risque accepté/suivi, je vérifie si elle est réellement exploitable dans mon contexte, j'applique une mesure compensatoire si possible (isolation réseau, utilisateur non-root) et je surveille la sortie d'un patch.
-
-**2. Trivy, Syft et Grype : à quoi sert chacun, et en quoi se recoupent-ils ?**
-* **Syft** génère l'inventaire des composants (SBOM) d'une image.
-* **Grype** analyse ce SBOM pour lister les vulnérabilités connues.
-* **Trivy** fait les deux (analyse directe d'image, filesystem, Dockerfile et génération de SBOM).
-Leur point commun est la détection de vulnérabilités (Trivy vs Grype). Ici, j'utilise Syft + Grype pour une chaîne SBOM dédiée et traçable, et Trivy comme porte de blocage simple sur l'image.
-
-**3. Une faille critique est publiée dans une bibliothèque très utilisée, comme Log4Shell en 2021. Comment le SBOM vous aide-t-il à savoir si votre application est concernée ?**
-Le SBOM contient la liste exacte des bibliothèques et de leurs versions dans chaque image buildée. Au lieu de reconstruire ou fouiller chaque projet à la main, il suffit de rechercher le nom du package (ex. `log4j`) dans les SBOM archivés pour savoir immédiatement quelles images sont touchées et doivent être patchées.
-
----
-
-## 6. Mon apprentissage
-
-* **Ce que je savais déjà :** bases de Docker (build, run, ports), Git/GitHub et notions générales de CI/CD.
-* **Ce que j'ai appris :** intégrer des outils DevSecOps (Gitleaks, Trivy, Syft, Grype) dans GitHub Actions, configurer des règles de blocage automatiques, générer un SBOM CycloneDX et relier des contrôles techniques à ISO 27001 / DORA.
-* **Difficultés rencontrées :** distinguer les failles bloquantes (`CRITICAL` + correctif) des failles sans correctif dans les rapports, et obtenir un rapport Grype non vide correctement archivé en artefact.
-* **À approfondir :** mise à jour automatisée des dépendances et images de base (`starlette`, runtime Python), signature d'images (Cosign), publication GHCR et analyse statique (Semgrep / Hadolint).
-
----
-
-## 7. Utilisation de l'IA
+## 5. Utilisation de l'IA
 
 J'ai utilisé Gemini comme assistant pour structurer le projet, vérifier les configurations et mettre en forme la documentation.
