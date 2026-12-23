@@ -1,10 +1,25 @@
 {
-  "run_id": "local",
+  "run_id": "36",
   "counts": {
-    "CRITICAL": 0,
-    "HIGH": 0,
-    "MEDIUM": 0,
-    "LOW": 0
+    "CRITICAL": 8,
+    "HIGH": 63,
+    "MEDIUM": 154,
+    "LOW": 31
+  },
+  "breakdown": {
+    "trivy": {
+      "CRITICAL": 0,
+      "HIGH": 0,
+      "MEDIUM": 0,
+      "LOW": 0
+    },
+    "grype": {
+      "CRITICAL": 8,
+      "HIGH": 63,
+      "MEDIUM": 154,
+      "LOW": 31
+    },
+    "gitleaks_findings": 0
   },
   "controls": [
     {
