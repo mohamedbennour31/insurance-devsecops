@@ -10,19 +10,19 @@ Pipeline CI/CD sécurisé pour une API web de devis d'assurance (**FastAPI + Doc
 Push / Pull Request
        │
        ▼
-[1] Gitleaks (Scan secrets Git) ──────────────► BLOQUANT si secret détecté
+[1] Gitleaks 
        │
        ▼
-[2] Docker Build (base figée, non-root)
+[2] Docker Build 
        │
        ▼
-[3] Trivy (Scan vulnérabilités image) ───────► BLOQUANT si CRITICAL + correctif dispo
+[3] Trivy 
        │
        ▼
-[4] Syft (SBOM CycloneDX) ──────────────────► Artefact archivé
+[4] Syft 
        │
        ▼
-[5] Grype (Scan du SBOM) ────────────────────► INFORMATIF (non bloquant)
+[5] Grype 
        │
        ▼
 [6] Résumé + Upload artefacts (Gitleaks, Trivy, SBOM, Grype)
