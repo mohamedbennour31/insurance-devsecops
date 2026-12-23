@@ -111,9 +111,11 @@ docker run --rm -v "${PWD}\infra:/infra" aquasec/trivy config --tf-vars /infra/t
 
 ## 5. Questions courtes 
 
-1. **Pourquoi ne pas bloquer toutes les vulnérabilités (y compris sans correctif) ?** Pour éviter de paralyser la livraison à cause de certaines CVEs et garder la visibilité dans les rapports.
-2. **Quelle limite a un scan d'image statique face à DORA ?** Il ne couvre pas les comportements malveillants en production.
-3. **Comment prouver à un auditeur qu'une image déployée correspond bien au build scanné ?** En s'appuyant sur le digest immuable `@sha256:...`, les artefacts du run CI/CD et la signature Cosign.
+1. **Pourquoi bloquer uniquement les vulnérabilités critiques qui ont un correctif ? Que
+feriez-vous d’une vulnérabilité critique sans correctif ?** Pour ne pas bloquer le déploiement / on désactive la fonctionnalité vulnérable et on l'isole , on surveille et puis on corrige.
+2. **Trivy, Syft et Grype : à quoi sert chacun, et en quoi se recoupent-ils  ?** Trivy sert à analyser l'image docker pour des vulnérabilités, Syft liste les composants et Grype détecte leurs vulnérabilités. Trivy et Grype se recoupent dans la détection des vulnérabilités.
+3. **Une faille critique est publiée dans une bibliothèque très utilisée, comme Log4Shell en 2021.
+Comment le SBOM vous aide-t-il à savoir si votre application est concernée  ?** Le Sbom contient les bibiliothèques utilisées , donc si Log4Shell fait partie de la liste , on peut corriger la faille.
 
 ---
 
