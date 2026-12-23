@@ -6,38 +6,19 @@ Pipeline CI/CD sécurisé pour une API web de devis d'assurance (**FastAPI + Doc
 
 ## 1. Schéma du pipeline
 
-Push / Pull Request
-       │
-       ├──► [Static Analysis] Semgrep (Python) & Hadolint (Dockerfile)
-       │
-       ▼
-[1] Gitleaks (secrets)
-       │
-       ▼
-[2] Docker Build
-       │
-       ▼
-[3] Trivy (CRITICAL fixables)
-       │
-       ▼
-[4] Syft (SBOM CycloneDX)
-       │
-       ▼
-[5] Grype (scan SBOM informatif)
-       │
-       ▼
-[6] Résumé + Upload artefacts (Gitleaks SARIF, Trivy, SBOM, Grype)
-       │
-       ├──► (si échec bloquant) Issue GitHub (notify-failure)
-       │
-       ▼ (sur main, après succès de DevSecOps Pipeline)
-[7] CD - GHCR & Cosign (ubuntu-latest) ───────► Push GHCR (SHA + main) + Signature Cosign (OIDC)
-       │
-       ▼
-[8] Sync Image to Docker Desktop ───────────► Runner self-hosted (docker-desktop) -> pull & tag latest-ci
-       │
-       ▼ (bonus local)
-[9] kind + Kyverno + Falco ────────► Admission non-root & détection runtime eBPF
+```mermaid
+flowchart TD
+  PR["Push / Pull Request"] --> SA["Static Analysis: Semgrep & Hadolint"]
+  PR --> G1["[1] Gitleaks (bloquant)"]
+  G1 --> B2["[2] Docker Build"]
+  B2 --> T3["[3] Trivy CRITICAL fixables (bloquant)"]
+  T3 --> S4["[4] Syft SBOM CycloneDX"]
+  S4 --> GR5["[5] Grype scan SBOM (informatif)"]
+  GR5 --> R6["[6] Résumé + Upload artefacts"]
+  R6 -. "échec bloquant" .-> N["Issue GitHub (notify-failure)"]
+  R6 -- "main (après CI)" --> CD7["[7] CD GHCR + Cosign OIDC"]
+  CD7 --> SYNC8["[8] Sync Docker Desktop (latest-ci)"]
+  SYNC8 -. "bonus local" .-> K9["[9] kind + Kyverno + Falco"]
 
 ---
 
