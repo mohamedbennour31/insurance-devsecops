@@ -124,7 +124,7 @@ Comment le SBOM vous aide-t-il à savoir si votre application est concernée  ?*
 - **Ce que je savais déjà :** bases Docker, Git/GitHub , principes généraux de CI/CD, intégration de Gitleaks, Trivy, signature keyless Cosign, , synchronisation via runner self-hosted Windows
 - **Ce que j'ai appris :**   Intégration de Syft/Grype en gates CI/CD, admission Kyverno, détection eBPF Falco et scan IaC Terraform.
 - **Difficultés rencontrées :** re-configuration du runner self-hosted 
-- **Notions à approfondir :** gestion du cycle de vie des exceptions de vulnérabilités et automatisation de l'archivage externe des preuves.
+- **Notions à approfondir :** SLSA/Cloud Security
 
 ---
 
