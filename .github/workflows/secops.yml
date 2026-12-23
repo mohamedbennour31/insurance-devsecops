@@ -20,6 +20,27 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Validate vulnerability exceptions
+        if: hashFiles('.trivy-exceptions.yaml') != ''
+        run: |
+          python - <<'EOF'
+          import datetime, sys, yaml
+          from pathlib import Path
+
+          data = yaml.safe_load(Path(".trivy-exceptions.yaml").read_text(encoding="utf-8")) or {}
+          today = datetime.date.today()
+          for item in data.get("exceptions", []):
+              for k in ("cve", "reason", "owner", "expires_on"):
+                  if not item.get(k):
+                      print(f"Missing {k} in exception")
+                      sys.exit(1)
+              exp = datetime.date.fromisoformat(str(item["expires_on"]))
+              if exp < today:
+                  print(f"Expired exception: {item['cve']} ({exp})")
+                  sys.exit(1)
+          print("Exceptions valid.")
+          EOF
+
       - name: Gitleaks secret scan (blocking)
         uses: gitleaks/gitleaks-action@v2
         env:
@@ -46,8 +67,7 @@ jobs:
 
       - name: Debug Trivy CRITICAL table
         if: failure()
-        run: |
-          trivy image --severity CRITICAL --ignore-unfixed ${{ env.IMAGE_NAME }}:${{ github.sha }}
+        run: trivy image --severity CRITICAL --ignore-unfixed ${{ env.IMAGE_NAME }}:${{ github.sha }}
 
       - name: Generate SBOM with Syft
         uses: anchore/sbom-action@v0
@@ -68,52 +88,31 @@ jobs:
         if: always()
         run: |
           python - <<'EOF'
-          import json
-          import os
+          import json, os
           from collections import Counter
           from pathlib import Path
 
           path = Path("reports/grype.json")
-          summary_path = os.environ.get("GITHUB_STEP_SUMMARY")
-          summary = Path(summary_path) if summary_path else None
+          summary = Path(os.environ["GITHUB_STEP_SUMMARY"]) if os.environ.get("GITHUB_STEP_SUMMARY") else None
 
-          def write_summary(text: str) -> None:
+          def write(msg: str) -> None:
               if summary:
                   with summary.open("a", encoding="utf-8") as fh:
-                      fh.write(text)
+                      fh.write(msg)
               else:
-                  print(text)
+                  print(msg)
 
-          if not path.exists():
-              write_summary("\n### Grype SBOM Scan\nNo `reports/grype.json` file was generated.\n")
+          if not path.exists() or not path.read_text(encoding="utf-8", errors="replace").strip():
+              write("\n### Grype SBOM Scan\nNo report generated.\n")
               raise SystemExit(0)
 
-          raw = path.read_text(encoding="utf-8", errors="replace").strip()
-          if not raw:
-              write_summary("\n### Grype SBOM Scan\n`reports/grype.json` is empty (check the Grype step logs).\n")
-              raise SystemExit(0)
-
-          try:
-              data = json.loads(raw)
-          except json.JSONDecodeError as exc:
-              preview = raw[:300].replace("`", "'")
-              write_summary(
-                  f"\n### Grype SBOM Scan\nInvalid JSON in `reports/grype.json` ({exc}). Preview: `{preview}`\n"
-              )
-              raise SystemExit(0)
-
-          matches = data.get("matches") or []
-          counts = Counter(
-              (m.get("vulnerability") or {}).get("severity", "Unknown")
-              for m in matches
-          )
-          write_summary(
+          data = json.loads(path.read_text(encoding="utf-8", errors="replace"))
+          counts = Counter((m.get("vulnerability") or {}).get("severity", "Unknown") for m in (data.get("matches") or []))
+          write(
               "\n### Grype SBOM Scan (Informational)\n"
-              f"- Total matches: **{len(matches)}**\n"
-              f"- Critical: **{counts.get('Critical', 0)}** | "
-              f"High: **{counts.get('High', 0)}** | "
-              f"Medium: **{counts.get('Medium', 0)}** | "
-              f"Low: **{counts.get('Low', 0)}**\n"
+              f"- Total matches: **{sum(counts.values())}** "
+              f"(Critical: {counts.get('Critical', 0)}, High: {counts.get('High', 0)}, "
+              f"Medium: {counts.get('Medium', 0)}, Low: {counts.get('Low', 0)})\n"
           )
           EOF
 
@@ -128,11 +127,13 @@ jobs:
       - name: Job summary
         if: always()
         run: |
-          echo "### SecOps Summary" >> "$GITHUB_STEP_SUMMARY"
-          echo "- Gitleaks: blocking secret check" >> "$GITHUB_STEP_SUMMARY"
-          echo "- Trivy: blocking on fixable CRITICAL" >> "$GITHUB_STEP_SUMMARY"
-          echo "- Syft: CycloneDX SBOM archived" >> "$GITHUB_STEP_SUMMARY"
-          echo "- Grype: informational SBOM scan" >> "$GITHUB_STEP_SUMMARY"
+          {
+            echo "### SecOps Summary"
+            echo "- Gitleaks: blocking secret check"
+            echo "- Trivy: blocking on fixable CRITICAL"
+            echo "- Syft: CycloneDX SBOM archived"
+            echo "- Grype: informational SBOM scan"
+          } >> "$GITHUB_STEP_SUMMARY"
 
   static-analysis:
     name: Static Analysis (Semgrep & Hadolint)
@@ -163,3 +164,26 @@ jobs:
         with:
           name: static-analysis-reports
           path: semgrep.json
+
+  notify-failure:
+    needs: [secops, static-analysis]
+    if: failure()
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            const title = `DevSecOps gate failed on ${context.sha.slice(0, 7)}`;
+            const body = [
+              `Workflow **${context.workflow}** failed on \`${context.ref}\`.`,
+              `Run: ${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`,
+              `Controls: Gitleaks (ISO A.8.28 / DORA Art. 9), Trivy (ISO A.8.8 / DORA Art. 25)`
+            ].join('\n');
+            await github.rest.issues.create({
+              ...context.repo,
+              title,
+              body,
+              labels: ['secops', 'blocking-failure']
+            });

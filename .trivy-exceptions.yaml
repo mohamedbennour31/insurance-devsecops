@@ -1,0 +1,6 @@
+exceptions:
+  - cve: CVE-2025-0000
+    package: example-pkg
+    reason: "No upstream fix; mitigated at ingress"
+    owner: "@mohamedbennour31"
+    expires_on: "2027-03-01"
