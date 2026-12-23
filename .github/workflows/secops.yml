@@ -62,7 +62,6 @@ jobs:
           mkdir -p reports
           curl -sSfL https://get.anchore.io/grype | sh -s -- -b /usr/local/bin
           grype sbom:reports/sbom.cdx.json -o json > reports/grype.json
-          grype sbom:reports/sbom.cdx.json -o table >> "$GITHUB_STEP_SUMMARY" || true
           ls -lh reports/grype.json
 
       - name: Summarize Grype findings
