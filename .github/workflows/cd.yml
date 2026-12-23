@@ -5,12 +5,13 @@ on:
     workflows: ["DevSecOps Pipeline"]
     types: [completed]
     branches: [main]
+  workflow_dispatch:
 
 jobs:
   publish-and-sign:
     name: Push to GHCR & Sign with Cosign
     runs-on: ubuntu-latest
-    if: ${{ github.event.workflow_run.conclusion == 'success' }}
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
     permissions:
       contents: read
       packages: write
@@ -19,7 +20,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.workflow_run.head_sha }}
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
@@ -37,10 +38,26 @@ jobs:
         with:
           context: .
           push: true
-          tags: ghcr.io/${{ github.repository_owner }}/tendanz-quote-api:${{ github.event.workflow_run.head_sha }}
+          tags: |
+            ghcr.io/${{ github.repository_owner }}/tendanz-quote-api:${{ github.event.workflow_run.head_sha || github.sha }}
+            ghcr.io/${{ github.repository_owner }}/tendanz-quote-api:main
 
       - name: Install Cosign
         uses: sigstore/cosign-installer@v3
 
       - name: Sign image (keyless OIDC)
         run: cosign sign --yes ghcr.io/${{ github.repository_owner }}/tendanz-quote-api@${{ steps.push.outputs.digest }}
+
+  sync-docker-desktop:
+    name: Sync Image to Docker Desktop
+    needs: publish-and-sign
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    runs-on: [self-hosted, docker-desktop]
+    steps:
+      - name: Pull image into Docker Desktop
+        shell: pwsh
+        run: |
+          $sha = "${{ github.event.workflow_run.head_sha || github.sha }}"
+          $img = "ghcr.io/${{ github.repository_owner }}/tendanz-quote-api:$sha"
+          docker pull $img
+          docker tag $img tendanz-quote-api:latest-ci
