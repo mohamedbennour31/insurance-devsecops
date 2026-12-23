@@ -90,9 +90,11 @@ docker stop tendanz-api
 ### CI / CD (GitHub Actions) & synchronisation Docker Desktop
 
 - **CI (`secops.yml` / `DevSecOps Pipeline`) :** exécuté à chaque `push` et `pull_request` avec permissions minimales (`contents: read`). Les artefacts (`gitleaks-results.sarif`, `trivy.json`, `sbom.cdx.json`, `grype.json`) sont attachés à chaque exécution.
+
 - **CD (`.github/workflows/cd.yml` – `CD - GHCR & Cosign`) :** déclenché via `workflow_run` après succès de `DevSecOps Pipeline` sur `main` (et `workflow_dispatch`).
   - `publish-and-sign` (`ubuntu-latest`) : pousse l'image sur GHCR (`@sha256`, SHA du commit et `main`) et la signe avec Cosign (OIDC).
   - `sync-docker-desktop` (`[self-hosted, docker-desktop]`) : exécute `powershell` sur la machine Windows pour `docker pull` et `docker tag` vers `tendanz-quote-api:latest-ci` (preuve de synchro visible dans Docker Desktop).
+  
 - **Lancement rapide de l'image synchronisée :**
   ```powershell
   docker run --rm -p 8000:8000 tendanz-quote-api:latest-ci
@@ -106,6 +108,11 @@ docker run --rm -v "${PWD}\infra:/infra" aquasec/trivy config --tf-vars /infra/t
 
 - **Kyverno (`v1.20.0`) :** bloque les pods root via `disallow-root-containers`.
 - **Falco (`v0.40+`, eBPF) :** surveille l'exécution dans le namespace `insurance`.
+
+###  Exceptions, Evidence & Dashboarding
+- **Trivy exceptions & validator:** `.trivy-exceptions.yaml` (CVE, package, reason, owner, expiry) validated by `scripts/check_exceptions.py` to block expired or incomplete entries.
+- **Blocking-failure GitHub Issues:** CI `notify-failure` job (`actions/github-script@v7`, `issues: write`) opening `secops` / `blocking-failure` issues mapped to Gitleaks (ISO A.8.28 / DORA Art. 9) and Trivy (ISO A.8.8 / DORA Art. 25).
+- **Grafana & compliance metrics:** `scripts/build_metrics.py` generating `compliance-metrics.json` (Gitleaks, Trivy, Syft, Grype mapped to ISO/DORA + severity counts), served locally on `:8081` for the `grafana-secops` container (`:3000`) via the Infinity plugin.
 
 ---
 

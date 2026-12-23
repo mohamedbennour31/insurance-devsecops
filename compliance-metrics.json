@@ -1,0 +1,35 @@
+{
+  "run_id": "local",
+  "counts": {
+    "CRITICAL": 0,
+    "HIGH": 0,
+    "MEDIUM": 0,
+    "LOW": 0
+  },
+  "controls": [
+    {
+      "control": "gitleaks",
+      "status": "pass",
+      "iso": "A.8.28",
+      "dora": "Art. 9"
+    },
+    {
+      "control": "trivy",
+      "status": "pass",
+      "iso": "A.8.8",
+      "dora": "Art. 25"
+    },
+    {
+      "control": "syft",
+      "status": "pass",
+      "iso": "A.5.9",
+      "dora": "Art. 8"
+    },
+    {
+      "control": "grype",
+      "status": "info",
+      "iso": "A.8.8",
+      "dora": "Art. 10/25"
+    }
+  ]
+}

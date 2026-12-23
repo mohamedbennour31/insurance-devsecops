@@ -6,3 +6,4 @@ reports/
 *.pem
 *.key
 actions-runner/
+trivy.json
