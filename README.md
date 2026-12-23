@@ -1,4 +1,4 @@
-# Insurance Quote API – DevSecOps MVP
+# Insurance Quote API - MVP
 
 Pipeline CI/CD sécurisé pour une API web de devis d'assurance (**FastAPI + Docker + GitHub Actions**), complété par une chaîne CD (**GHCR + Cosign keyless + synchronisation automatique vers Docker Desktop via runner self-hosted**) et des briques bonus (**Kubernetes `kind`, Kyverno, Falco, Terraform IAM + Trivy**). Il automatise les contrôles de sécurité du code et de l'image, génère un SBOM et conserve les rapports comme preuves d'audit (**ISO/IEC 27001 & DORA**).
 
