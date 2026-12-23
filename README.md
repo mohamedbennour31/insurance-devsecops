@@ -9,15 +9,15 @@ Pipeline CI/CD sécurisé pour une API web de devis d'assurance (**FastAPI + Doc
 ```mermaid
 flowchart TD
   PR["Push / Pull Request"] --> SA["Static Analysis: Semgrep & Hadolint"]
-  PR --> G1["[1] Gitleaks (bloquant)"]
+  PR --> G1["[1] Gitleaks "]
   G1 --> B2["[2] Docker Build"]
-  B2 --> T3["[3] Trivy CRITICAL fixables (bloquant)"]
+  B2 --> T3["[3] Trivy CRITICAL fixables "]
   T3 --> S4["[4] Syft SBOM CycloneDX"]
-  S4 --> GR5["[5] Grype scan SBOM (informatif)"]
+  S4 --> GR5["[5] Grype scan SBOM "]
   GR5 --> R6["[6] Résumé + Upload artefacts"]
-  R6 -. "échec bloquant" .-> N["Issue GitHub (notify-failure)"]
+  R6 -. "échec bloquant" .-> N["Issue GitHub "]
   R6 -- "main (après CI)" --> CD7["[7] CD GHCR + Cosign OIDC"]
-  CD7 --> SYNC8["[8] Sync Docker Desktop (latest-ci)"]
+  CD7 --> SYNC8["[8] Sync Docker Desktop "]
   SYNC8 -. "bonus local" .-> K9["[9] kind + Kyverno + Falco"]
 ```
 
