@@ -94,7 +94,9 @@ docker stop tendanz-api
 - **CD (`.github/workflows/cd.yml` – `CD - GHCR & Cosign`) :** déclenché via `workflow_run` après succès de `DevSecOps Pipeline` sur `main` (et `workflow_dispatch`).
   - `publish-and-sign` (`ubuntu-latest`) : pousse l'image sur GHCR (`@sha256`, SHA du commit et `main`) et la signe avec Cosign (OIDC).
   - `sync-docker-desktop` (`[self-hosted, docker-desktop]`) : exécute `powershell` sur la machine Windows pour `docker pull` et `docker tag` vers `tendanz-quote-api:latest-ci` (preuve de synchro visible dans Docker Desktop).
-  
+
+Un résumé (GITHUB_STEP_SUMMARY) est généré en fin d'exécution avec l'état Gitleaks, le comptage des vulnérabilités Trivy (reports/trivy.json), le résumé Grype par sévérité (reports/grype.json) et le rappel des artefacts archivés.
+
 - **Lancement rapide de l'image synchronisée :**
   ```powershell
   docker run --rm -p 8000:8000 tendanz-quote-api:latest-ci

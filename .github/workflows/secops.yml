@@ -135,6 +135,42 @@ jobs:
             cp results.sarif reports/gitleaks-results.sarif
           fi
 
+      - name: Summarize Trivy findings
+        if: always()
+        run: |
+          python - <<'EOF'
+          import json, os
+          from collections import Counter
+          from pathlib import Path
+
+          path = Path("reports/trivy.json")
+          summary = Path(os.environ["GITHUB_STEP_SUMMARY"]) if os.environ.get("GITHUB_STEP_SUMMARY") else None
+
+          def write(msg: str) -> None:
+              if summary:
+                  with summary.open("a", encoding="utf-8") as fh:
+                      fh.write(msg)
+              else:
+                  print(msg)
+
+          if not path.exists() or not path.read_text(encoding="utf-8", errors="replace").strip():
+              write("\n### Trivy Image Scan\nNo report generated.\n")
+              raise SystemExit(0)
+
+          data = json.loads(path.read_text(encoding="utf-8", errors="replace"))
+          counts = Counter()
+          for result in data.get("Results") or []:
+              for vuln in result.get("Vulnerabilities") or []:
+                  counts[vuln.get("Severity", "UNKNOWN").upper()] += 1
+
+          write(
+              "\n### Trivy Image Scan (Blocking on fixable CRITICAL)\n"
+              f"- Total vulnerabilities: **{sum(counts.values())}** "
+              f"(CRITICAL: {counts.get('CRITICAL', 0)}, HIGH: {counts.get('HIGH', 0)}, "
+              f"MEDIUM: {counts.get('MEDIUM', 0)}, LOW: {counts.get('LOW', 0)})\n"
+          )
+          EOF
+
       - name: Upload audit artifacts
         if: always()
         uses: actions/upload-artifact@v4
