@@ -77,7 +77,7 @@ docker stop tendanz-api
 
 ### CI / CD (GitHub Actions) & synchronisation Docker Desktop
 
-- **CI (`secops.yml` / `DevSecOps Pipeline`) :** exécuté à chaque `push` et `pull_request` avec permissions minimales (`contents: read`). Les artefacts (`gitleaks-results.sarif`, `trivy.json`, `sbom.cdx.json`, `grype.json`) sont attachés à chaque exécution.
+- **CI (`secops.yml` / `DevSecOps Pipeline`) :** exécuté à chaque `push` et `pull_request` avec permissions minimales (`contents: read`). Les artefacts du job `secops` (`gitleaks-results.sarif`, `trivy.json`, `sbom.cdx.json`, `grype.json`) et l'artefact `static-analysis-reports` (`semgrep.json`, job `static-analysis`) sont attachés à chaque exécution.
 
 - **CD (`.github/workflows/cd.yml` – `CD - GHCR & Cosign`) :** déclenché via `workflow_run` après succès de `DevSecOps Pipeline` sur `main` (et `workflow_dispatch`).
   - `publish-and-sign` (`ubuntu-latest`) : pousse l'image sur GHCR (`@sha256`, SHA du commit et `main`) et la signe avec Cosign (OIDC).
@@ -99,8 +99,8 @@ docker stop tendanz-api
 docker run --rm -v "${PWD}\infra:/infra" aquasec/trivy config --tf-vars /infra/terraform.tfvars.example --severity HIGH,CRITICAL --exit-code 1 /infra
 ```
 
-- **Kyverno (`v1.20.0`) :** bloque les pods root via `disallow-root-containers`.
-- **Falco (`v0.40+`, eBPF) :** surveille l'exécution dans le namespace `insurance`.
+- **Kyverno :** bloque les pods root via `disallow-root-containers`.
+- **Falco (eBPF) :** surveille l'exécution dans le namespace `insurance` .
 
 ### Exceptions, preuves et tableaux de bord
 - **Exceptions Trivy et validateur :** `.trivy-exceptions.yaml` (CVE, paquet, justification, responsable, date d'expiration) validé par `scripts/check_exceptions.py` pour bloquer les entrées expirées ou incomplètes.
@@ -126,7 +126,7 @@ Comment le SBOM vous aide-t-il à savoir si votre application est concernée  ?*
 
 - **Ce que je savais déjà :** bases Docker, Git/GitHub , principes généraux de CI/CD, intégration de Gitleaks, Trivy, signature keyless Cosign,  synchronisation via runner self-hosted Windows
 - **Ce que j'ai appris :**   Intégration de Syft/Grype en gates CI/CD, admission Kyverno, détection eBPF Falco et scan IaC Terraform.
-- **Difficultés rencontrées :** pas de difficultés majeure s, juste des erreurs que j'ai corrigées
+- **Difficultés rencontrées :** pas de difficultés majeures, juste des erreurs que j'ai corrigées
 - **Notions à approfondir :** SLSA/Cloud Security
 
 ---
