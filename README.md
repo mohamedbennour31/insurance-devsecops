@@ -117,15 +117,12 @@ Un résumé (`GITHUB_STEP_SUMMARY`) est généré en fin d'exécution avec l'ét
 
 1. **Pourquoi bloquer uniquement les vulnérabilités critiques qui ont un correctif ?** Pour ne pas bloquer le déploiement
 
- **Que feriez-vous d’une vulnérabilité critique sans correctif ?** On désactive la fonctionnalité vulnérable et on l'isole , on surveille et puis on corrige.
+   **Que feriez-vous d’une vulnérabilité critique sans correctif ?** On désactive la fonctionnalité vulnérable et on l'isole , on surveille et puis on corrige.
  
 2. **Trivy, Syft et Grype : à quoi sert chacun, et en quoi se recoupent-ils  ?** Trivy sert à analyser l'image docker pour des vulnérabilités, Syft liste les composants et Grype détecte leurs vulnérabilités.
 Trivy et Grype se recoupent dans la détection des vulnérabilités.
 
-3. **Une faille critique est publiée dans une bibliothèque très utilisée, comme Log4Shell en 2021.
-
-
-Comment le SBOM vous aide-t-il à savoir si votre application est concernée  ?** Le SBOM contient les bibiliothèques utilisées , donc si Log4Shell fait partie de la liste , on peut corriger la faille.
+3. **Une faille critique est publiée dans une bibliothèque très utilisée, comme Log4Shell en 2021. Comment le SBOM vous aide-t-il à savoir si votre application est concernée  ?** Le SBOM contient les bibiliothèques utilisées , donc si Log4Shell fait partie de la liste , on peut corriger la faille.
 
 ---
 
