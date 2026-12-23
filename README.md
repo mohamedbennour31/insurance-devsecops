@@ -109,7 +109,7 @@ docker run --rm -v "${PWD}\infra:/infra" aquasec/trivy config --tf-vars /infra/t
 
 ---
 
-## 5. Questions courtes 
+## 5. Questions
 
 1. **Pourquoi bloquer uniquement les vulnérabilités critiques qui ont un correctif ? Que
 feriez-vous d’une vulnérabilité critique sans correctif ?** Pour ne pas bloquer le déploiement / on désactive la fonctionnalité vulnérable et on l'isole , on surveille et puis on corrige.
