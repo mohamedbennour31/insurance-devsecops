@@ -34,7 +34,7 @@ Push / Pull Request
 [8] Sync Image to Docker Desktop ───────────► Runner self-hosted (docker-desktop) -> pull & tag latest-ci
        │
        ▼ (bonus local)
-[9] kind-devsecops + Kyverno + Falco ────────► Admission non-root & détection runtime eBPF
+[9] kind + Kyverno + Falco ────────► Admission non-root & détection runtime eBPF
 ```
 
 ---
