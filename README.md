@@ -85,7 +85,7 @@ docker stop tendanz-api
   ```powershell
   docker run --rm -p 8000:8000 tendanz-quote-api:latest-ci
   ```
-Un résumé (GITHUB_STEP_SUMMARY) est généré en fin d'exécution avec l'état Gitleaks, le comptage des vulnérabilités Trivy (reports/trivy.json), le résumé Grype par sévérité (reports/grype.json) et le rappel des artefacts archivés.
+
 
 ## Fonctionnalités optionnelles
 
@@ -98,10 +98,10 @@ docker run --rm -v "${PWD}\infra:/infra" aquasec/trivy config --tf-vars /infra/t
 - **Kyverno (`v1.20.0`) :** bloque les pods root via `disallow-root-containers`.
 - **Falco (`v0.40+`, eBPF) :** surveille l'exécution dans le namespace `insurance`.
 
-###  Exceptions, Evidence & Dashboarding
-- **Trivy exceptions & validator:** `.trivy-exceptions.yaml` (CVE, package, reason, owner, expiry) validated by `scripts/check_exceptions.py` to block expired or incomplete entries.
-- **Blocking-failure GitHub Issues:** CI `notify-failure` job (`actions/github-script@v7`, `issues: write`) opening `secops` / `blocking-failure` issues mapped to Gitleaks (ISO A.8.28 / DORA Art. 9) and Trivy (ISO A.8.8 / DORA Art. 25).
-- **Grafana & compliance metrics:** `scripts/build_metrics.py` generating `compliance-metrics.json` (Gitleaks, Trivy, Syft, Grype mapped to ISO/DORA + severity counts), served locally on `:8081` for the `grafana-secops` container (`:3000`) via the Infinity plugin.
+### Exceptions, preuves et tableaux de bord
+- **Exceptions Trivy et validateur :** `.trivy-exceptions.yaml` (CVE, paquet, justification, responsable, date d'expiration) validé par `scripts/check_exceptions.py` pour bloquer les entrées expirées ou incomplètes.
+- **Issues GitHub sur échec bloquant :** job CI `notify-failure` (`actions/github-script@v7`, `issues: write`) ouvrant des issues `secops` / `blocking-failure` associées à Gitleaks (ISO A.8.28 / DORA Art. 9) et Trivy (ISO A.8.8 / DORA Art. 25).
+- **Grafana et métriques de conformité :** `scripts/build_metrics.py` générant `compliance-metrics.json` (Gitleaks, Trivy, Syft, Grype mappés sur ISO/DORA + comptage par sévérité), servi localement sur `:8081` pour le conteneur `grafana-secops` (`:3000`) via le plugin Infinity.
 
 Un résumé (`GITHUB_STEP_SUMMARY`) est généré en fin d'exécution avec l'état Gitleaks, le comptage des vulnérabilités Trivy (`reports/trivy.json`), le résumé Grype par sévérité (`reports/grype.json`) et le rappel des artefacts archivés.
 
