@@ -1,7 +1,6 @@
 # Insurance Quote API – DevSecOps MVP
 
-Pipeline CI/CD sécurisé pour une API web de devis d'assurance (FastAPI + Docker + GitHub Actions).
-Il automatise les contrôles de sécurité du code et de l'image, génère un SBOM et conserve les rapports comme preuves d'audit (ISO/IEC 27001 & DORA).
+Pipeline CI/CD sécurisé pour une API web de devis d'assurance (**FastAPI + Docker + GitHub Actions**), complété par une chaîne CD (**GHCR + Cosign keyless + synchronisation automatique vers Docker Desktop via runner self-hosted**) et des briques bonus (**Kubernetes `kind`, Kyverno, Falco, Terraform IAM + Trivy**). Il automatise les contrôles de sécurité du code et de l'image, génère un SBOM et conserve les rapports comme preuves d'audit (**ISO/IEC 27001 & DORA**).
 
 ---
 
@@ -11,22 +10,31 @@ Il automatise les contrôles de sécurité du code et de l'image, génère un SB
 Push / Pull Request
        │
        ▼
-[1] Gitleaks (Scan de secrets Git) ──────────► BLOQUANT si secret trouvé
+[1] Gitleaks (Scan secrets Git) ──────────────► BLOQUANT si secret détecté
        │
        ▼
-[2] Docker Build (python:3.13.1-slim, non-root)
+[2] Docker Build (base figée, non-root)
        │
        ▼
 [3] Trivy (Scan vulnérabilités image) ───────► BLOQUANT si CRITICAL + correctif dispo
        │
        ▼
-[4] Syft (Génération SBOM CycloneDX) ────────► Artefact archivé
+[4] Syft (SBOM CycloneDX) ──────────────────► Artefact archivé
        │
        ▼
 [5] Grype (Scan du SBOM) ────────────────────► INFORMATIF (non bloquant)
        │
        ▼
-[6] Résumé + Upload des artefacts (Gitleaks, Trivy, SBOM, Grype)
+[6] Résumé + Upload artefacts (Gitleaks, Trivy, SBOM, Grype)
+       │
+       ▼ (sur main, après succès de DevSecOps Pipeline)
+[7] CD - GHCR & Cosign (ubuntu-latest) ───────► Push GHCR (SHA + main) + Signature Cosign (OIDC)
+       │
+       ▼
+[8] Sync Image to Docker Desktop ───────────► Runner self-hosted (docker-desktop) -> pull & tag latest-ci
+       │
+       ▼ (bonus local)
+[9] kind-devsecops + Kyverno + Falco ────────► Admission non-root & détection runtime eBPF
 ```
 
 ---
@@ -36,9 +44,10 @@ Push / Pull Request
 | Contrôle | Outil | Règle | Justification |
 | :--- | :--- | :--- | :--- |
 | Secrets dans le code | Gitleaks | **Bloquant** (échec si secret détecté) | Un secret exposé est un risque immédiat de compromission. |
-| Vulnérabilités de l'image | Trivy | **Bloquant** (échec si `CRITICAL` avec correctif dispo) | On bloque uniquement ce qui est critique **et** corrigeable tout de suite. |
-| Inventaire des composants | Syft | **Non bloquant** (SBOM généré à chaque build) | Sert de base de traçabilité (CycloneDX) pour les audits et la réponse aux incidents. |
-| Vulnérabilités des composants | Grype | **Informatif** (rapport conservé, sans blocage) | Donne une visibilité sur les failles des dépendances (dont celles sans correctif) sans bloquer la livraison. |
+| Vulnérabilités de l'image | Trivy | **Bloquant** (échec si `CRITICAL` avec correctif dispo) | Bloque les failles critiques corrigeables immédiatement sans figer les builds sur des CVE sans patch. |
+| Inventaire des composants | Syft | **Non bloquant** (SBOM généré à chaque build) | Fournit une traçabilité CycloneDX pour l'audit et la gestion d'incidents. |
+| Vulnérabilités des composants | Grype | **Informatif** (rapport conservé, sans blocage) | Donne de la visibilité sur les failles des dépendances (y compris sans correctif) sans bloquer la livraison. |
+| Signature & publication | Cosign + GHCR | **Traçabilité** (digest `@sha256:...` + OIDC) | Garantit l'intégrité et l'origine de l'image livrée. |
 
 ---
 
@@ -50,7 +59,10 @@ Push / Pull Request
 | Détection de secrets dans le code et l'historique Git (Gitleaks) | A.8.28 Codage sécurisé *(et A.5.17 Informations d'authentification)* | Article 9 : Protection et prévention | Rapport `gitleaks-results.sarif` de chaque exécution |
 | Génération du SBOM (Syft) | A.5.9 Inventaire des actifs / A.8.8 Gestion des vulnérabilités | Article 8 : Identification (inventaire des actifs TIC) | Fichier `sbom.cdx.json` archivé à chaque build |
 | Analyse des vulnérabilités du SBOM (Grype) | A.8.8 Gestion des vulnérabilités techniques | Article 10 : Détection / Article 25 : Tests de résilience | Rapport `grype.json` archivé à chaque build |
-| Exécution non-root & image figée (Dockerfile) | A.8.9 Gestion de la configuration / A.8.28 Codage sécurisé | Article 9 : Protection et prévention | `Dockerfile` et test `docker exec tendanz-api id` |
+| Exécution non-root & image de base figée (Dockerfile) | A.8.9 Gestion de la configuration / A.8.28 Codage sécurisé | Article 9 : Protection et prévention | `Dockerfile` et contrôle `docker exec tendanz-api id` |
+| Signature keyless & déploiement traçable (Cosign / GHCR) | A.8.9 / A.8.25 Cycle de développement sécurisé | Article 9 / Gestion des changements TIC | Digest `@sha256:...` & signature Sigstore dans GHCR |
+| Policy-as-Code & détection runtime (Kyverno / Falco) | A.8.9 / A.8.16 Activités de surveillance | Article 10 : Détection / Article 25 | Politique `disallow-root-containers` & alertes JSON Falco |
+| IaC least-privilege & scan config (Terraform / Trivy) | A.5.15 Contrôle d'accès / A.8.9 | Article 9 : Protection et prévention | `infra/iam_quote_api.tf`, `infra/terraform.tfvars.example` & rapport Trivy config |
 
 ---
 
@@ -58,7 +70,7 @@ Push / Pull Request
 
 ### En local (Docker)
 
-```bash
+```powershell
 # 1. Build de l'image
 docker build -t tendanz-quote-api:local .
 
@@ -66,25 +78,55 @@ docker build -t tendanz-quote-api:local .
 docker run --rm -d --name tendanz-api -p 8000:8000 tendanz-quote-api:local
 
 # 3. Vérifier que l'API répond
-curl http://localhost:8000/health
-# Attendu : {"status":"ok","service":"quote-api","version":"2.0.0"}
+Invoke-RestMethod [http://127.0.0.1:8000/health](http://127.0.0.1:8000/health)
 
 # 4. Vérifier que le conteneur tourne en non-root
 docker exec tendanz-api id
-# Attendu : uid=100(app) gid=101(app) groups=101(app)
 
 # 5. Arrêter
 docker stop tendanz-api
 ```
 
-### Le pipeline CI (GitHub Actions)
+### CI / CD (GitHub Actions) & synchronisation Docker Desktop
 
-* Se lance automatiquement à chaque `push` et `pull_request` sur le dépôt.
-* Permissions minimales configurées (`contents: read`).
-* Les rapports (`gitleaks-results.sarif`, `trivy.json`, `sbom.cdx.json`, `grype.json`) sont disponibles dans **Actions → Exécution → Artifacts**.
+- **CI (`secops.yml` / `DevSecOps Pipeline`) :** exécuté à chaque `push` et `pull_request` avec permissions minimales (`contents: read`). Les artefacts (`gitleaks-results.sarif`, `trivy.json`, `sbom.cdx.json`, `grype.json`) sont attachés à chaque exécution.
+- **CD (`.github/workflows/cd.yml` – `CD - GHCR & Cosign`) :** déclenché via `workflow_run` après succès de `DevSecOps Pipeline` sur `main` (et `workflow_dispatch`).
+  - `publish-and-sign` (`ubuntu-latest`) : pousse l'image sur GHCR (`@sha256`, SHA du commit et `main`) et la signe avec Cosign (OIDC).
+  - `sync-docker-desktop` (`[self-hosted, docker-desktop]`) : exécute `powershell` sur la machine Windows pour `docker pull` et `docker tag` vers `tendanz-quote-api:latest-ci` (preuve de synchro visible dans Docker Desktop).
+- **Lancement rapide de l'image synchronisée :**
+  ```powershell
+  docker run --rm -p 8000:8000 tendanz-quote-api:latest-ci
+  ```
+
+### Scan IaC (Terraform + Trivy)
+
+```powershell
+docker run --rm -v "${PWD}\infra:/infra" aquasec/trivy config --tf-vars /infra/terraform.tfvars.example --severity HIGH,CRITICAL --exit-code 1 /infra
+```
+
+### Bonus Kubernetes (`kind-devsecops`)
+
+- **Kyverno (`v1.20.0`) :** bloque les pods root via `disallow-root-containers`.
+- **Falco (`v0.40+`, eBPF) :** surveille l'exécution dans le namespace `insurance`.
 
 ---
 
-## 5. Utilisation de l'IA
+## 5. Questions courtes (à compléter avant soumission)
 
+1. **Pourquoi ne pas bloquer toutes les vulnérabilités (y compris sans correctif) ?** Pour éviter de paralyser la livraison à cause de certaines CVEs et garder la visibilité dans les rapports.
+2. **Quelle limite a un scan d'image statique face à DORA ?** Il ne couvre pas les comportements malveillants en production.
+3. **Comment prouver à un auditeur qu'une image déployée correspond bien au build scanné ?** En s'appuyant sur le digest immuable `@sha256:...`, les artefacts du run CI/CD et la signature Cosign.
+
+---
+
+## 6. Mon apprentissage
+
+- **Ce que je savais déjà :** bases Docker, Git/GitHub , principes généraux de CI/CD, intégration de Gitleaks, Trivy, signature keyless Cosign, , synchronisation via runner self-hosted Windows
+- **Ce que j'ai appris :**   Intégration de Syft/Grype en gates CI/CD, admission Kyverno, détection eBPF Falco et scan IaC Terraform.
+- **Difficultés rencontrées :** re-configuration du runner self-hosted 
+- **Notions à approfondir :** gestion du cycle de vie des exceptions de vulnérabilités et automatisation de l'archivage externe des preuves.
+
+---
+
+## 7. Utilisation de l'IA
 J'ai utilisé Gemini comme assistant dans la réalisation du projet.
