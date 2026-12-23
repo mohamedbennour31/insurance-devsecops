@@ -75,10 +75,22 @@ jobs:
           ignore-unfixed: true
           exit-code: "0"
 
+      - name: Generate SBOM with Syft
+        if: always()
+        uses: anchore/sbom-action@v0
+        with:
+          image: ${{ env.IMAGE_NAME }}:${{ github.sha }}
+          format: cyclonedx-json
+          output-file: reports/sbom.cdx.json
+
       - name: Scan SBOM with Grype (non-blocking)
         continue-on-error: true
         run: |
           mkdir -p reports
+          if [ ! -s reports/sbom.cdx.json ]; then
+            echo "No SBOM generated, skipping Grype."
+            exit 0
+          fi
           curl -sSfL https://get.anchore.io/grype | sh -s -- -b /usr/local/bin
           grype sbom:reports/sbom.cdx.json -o json > reports/grype.json
           ls -lh reports/grype.json
@@ -114,6 +126,14 @@ jobs:
               f"Medium: {counts.get('Medium', 0)}, Low: {counts.get('Low', 0)})\n"
           )
           EOF
+
+      - name: Collect Gitleaks SARIF into reports
+        if: always()
+        run: |
+          mkdir -p reports
+          if [ -f results.sarif ]; then
+            cp results.sarif reports/gitleaks-results.sarif
+          fi
 
       - name: Upload audit artifacts
         if: always()
