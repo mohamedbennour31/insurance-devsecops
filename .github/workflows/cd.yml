@@ -2,7 +2,7 @@ name: CD - GHCR & Cosign
 
 on:
   workflow_run:
-    workflows: ["SecOps CI"] # Match the exact `name:` in your secops.yml
+    workflows: ["DevSecOps Pipeline"]
     types: [completed]
     branches: [main]
 
