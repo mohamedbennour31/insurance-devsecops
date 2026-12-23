@@ -87,4 +87,4 @@ docker stop tendanz-api
 
 ## 5. Utilisation de l'IA
 
-J'ai utilisé Gemini comme assistant pour structurer le projet, vérifier les configurations et mettre en forme la documentation.
+J'ai utilisé Gemini comme assistant dans la réalisation du projet.

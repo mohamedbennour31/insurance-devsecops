@@ -134,3 +134,33 @@ jobs:
           echo "- Trivy: blocking on fixable CRITICAL" >> "$GITHUB_STEP_SUMMARY"
           echo "- Syft: CycloneDX SBOM archived" >> "$GITHUB_STEP_SUMMARY"
           echo "- Grype: informational SBOM scan" >> "$GITHUB_STEP_SUMMARY"
+
+  static-analysis:
+    name: Static Analysis (Semgrep & Hadolint)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run Semgrep (Python)
+        run: |
+          pip install --no-cache-dir semgrep
+          semgrep scan --config p/python --error --json --output semgrep.json
+
+      - name: Run Hadolint (Dockerfile)
+        uses: hadolint/hadolint-action@v3.1.0
+        with:
+          dockerfile: Dockerfile
+          failure-threshold: error
+
+      - name: Upload Semgrep report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: static-analysis-reports
+          path: semgrep.json
