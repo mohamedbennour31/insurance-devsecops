@@ -32,6 +32,8 @@ flowchart TD
 | Inventaire des composants | Syft | **Non bloquant** (SBOM généré à chaque build) | Fournit une traçabilité CycloneDX pour l'audit et la gestion d'incidents. |
 | Vulnérabilités des composants | Grype | **Informatif** (rapport conservé, sans blocage) | Donne de la visibilité sur les failles des dépendances (y compris sans correctif) sans bloquer la livraison. |
 | Signature & publication | Cosign + GHCR | **Traçabilité** (digest `@sha256:...` + OIDC) | Garantit l'intégrité et l'origine de l'image livrée. |
+| Analyse statique du code (SAST) | Semgrep | **Bloquant** (`--error`, pack `p/python`) | Détecte les failles et anti-patterns Python avant le déploiement. |
+| Qualité du Dockerfile | Hadolint | **Bloquant** (`failure-threshold: error`) | Bloque les erreurs graves de configuration dans le `Dockerfile`. |
 
 ---
 
@@ -47,6 +49,8 @@ flowchart TD
 | Signature keyless & déploiement traçable (Cosign / GHCR) | A.8.9 / A.8.25 Cycle de développement sécurisé | Article 9 / Gestion des changements TIC | Digest `@sha256:...` & signature Sigstore dans GHCR |
 | Policy-as-Code & détection runtime (Kyverno / Falco) | A.8.9 / A.8.16 Activités de surveillance | Article 10 : Détection / Article 25 | Politique `disallow-root-containers` & alertes JSON Falco |
 | IaC least-privilege & scan config (Terraform / Trivy) | A.5.15 Contrôle d'accès / A.8.9 | Article 9 : Protection et prévention | `infra/iam_quote_api.tf`, `infra/terraform.tfvars.example` & rapport Trivy config |
+| Analyse statique du code (Semgrep) | A.8.28 Codage sécurisé | Article 9 : Protection et prévention | Artefact `static-analysis-reports` (`semgrep.json`) |
+| Lint du Dockerfile (Hadolint) | A.8.9 Gestion de la configuration | Article 9 : Protection et prévention | Statut du job `static-analysis` & `Dockerfile` |
 
 ---
 
@@ -111,9 +115,9 @@ Un résumé (`GITHUB_STEP_SUMMARY`) est généré en fin d'exécution avec l'ét
 
 1. **Pourquoi bloquer uniquement les vulnérabilités critiques qui ont un correctif ?** Pour ne pas bloquer le déploiement 
  **Que feriez-vous d’une vulnérabilité critique sans correctif ?** On désactive la fonctionnalité vulnérable et on l'isole , on surveille et puis on corrige.
-3. **Trivy, Syft et Grype : à quoi sert chacun, et en quoi se recoupent-ils  ?** Trivy sert à analyser l'image docker pour des vulnérabilités, Syft liste les composants et Grype détecte leurs vulnérabilités.
+2. **Trivy, Syft et Grype : à quoi sert chacun, et en quoi se recoupent-ils  ?** Trivy sert à analyser l'image docker pour des vulnérabilités, Syft liste les composants et Grype détecte leurs vulnérabilités.
 Trivy et Grype se recoupent dans la détection des vulnérabilités.
-5. **Une faille critique est publiée dans une bibliothèque très utilisée, comme Log4Shell en 2021.
+3. **Une faille critique est publiée dans une bibliothèque très utilisée, comme Log4Shell en 2021.
 Comment le SBOM vous aide-t-il à savoir si votre application est concernée  ?** Le SBOM contient les bibiliothèques utilisées , donc si Log4Shell fait partie de la liste , on peut corriger la faille.
 
 ---
