@@ -1,0 +1,13 @@
+# .hadolint.yaml — Quiet style noise, keep security rules strict
+ignored:
+  - DL3013 # Pin versions in pip (if requirements.txt already handles constraints)
+  - DL3049 # Label is missing
+  - DL3050 # Superfluous label(s) present
+
+override:
+  error:
+    - DL3002 # Last USER must not be root
+    - DL3004 # Do not use sudo
+    - DL3006 # Always tag base images explicitly
+    - DL3007 # Avoid :latest in FROM
+    - DL3026 # Enforce trusted registry in FROM
