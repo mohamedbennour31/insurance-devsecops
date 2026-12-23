@@ -1,0 +1,3 @@
+aws_region        = "eu-west-1"
+quote_bucket_name = "tendanz-quote-artifacts-demo"
+github_repo       = "mohamedbennour31/insurance-devsecops"
