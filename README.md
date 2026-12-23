@@ -6,26 +6,29 @@ Pipeline CI/CD sécurisé pour une API web de devis d'assurance (**FastAPI + Doc
 
 ## 1. Schéma du pipeline
 
-```text
 Push / Pull Request
        │
-       ▼
-[1] Gitleaks 
+       ├──► [Static Analysis] Semgrep (Python) & Hadolint (Dockerfile)
        │
        ▼
-[2] Docker Build 
+[1] Gitleaks (secrets)
        │
        ▼
-[3] Trivy 
+[2] Docker Build
        │
        ▼
-[4] Syft 
+[3] Trivy (CRITICAL fixables)
        │
        ▼
-[5] Grype 
+[4] Syft (SBOM CycloneDX)
        │
        ▼
-[6] Résumé + Upload artefacts (Gitleaks, Trivy, SBOM, Grype)
+[5] Grype (scan SBOM informatif)
+       │
+       ▼
+[6] Résumé + Upload artefacts (Gitleaks SARIF, Trivy, SBOM, Grype)
+       │
+       ├──► (si échec bloquant) Issue GitHub (notify-failure)
        │
        ▼ (sur main, après succès de DevSecOps Pipeline)
 [7] CD - GHCR & Cosign (ubuntu-latest) ───────► Push GHCR (SHA + main) + Signature Cosign (OIDC)
@@ -35,7 +38,6 @@ Push / Pull Request
        │
        ▼ (bonus local)
 [9] kind + Kyverno + Falco ────────► Admission non-root & détection runtime eBPF
-```
 
 ---
 
@@ -78,7 +80,7 @@ docker build -t tendanz-quote-api:local .
 docker run --rm -d --name tendanz-api -p 8000:8000 tendanz-quote-api:local
 
 # 3. Vérifier que l'API répond
-Invoke-RestMethod [http://127.0.0.1:8000/health](http://127.0.0.1:8000/health)
+Invoke-RestMethod http://127.0.0.1:8000/health
 
 # 4. Vérifier que le conteneur tourne en non-root
 docker exec tendanz-api id
@@ -116,6 +118,8 @@ docker run --rm -v "${PWD}\infra:/infra" aquasec/trivy config --tf-vars /infra/t
 - **Blocking-failure GitHub Issues:** CI `notify-failure` job (`actions/github-script@v7`, `issues: write`) opening `secops` / `blocking-failure` issues mapped to Gitleaks (ISO A.8.28 / DORA Art. 9) and Trivy (ISO A.8.8 / DORA Art. 25).
 - **Grafana & compliance metrics:** `scripts/build_metrics.py` generating `compliance-metrics.json` (Gitleaks, Trivy, Syft, Grype mapped to ISO/DORA + severity counts), served locally on `:8081` for the `grafana-secops` container (`:3000`) via the Infinity plugin.
 
+Un résumé (`GITHUB_STEP_SUMMARY`) est généré en fin d'exécution avec l'état Gitleaks, le comptage des vulnérabilités Trivy (`reports/trivy.json`), le résumé Grype par sévérité (`reports/grype.json`) et le rappel des artefacts archivés.
+
 ---
 
 ## 5. Questions
@@ -130,7 +134,7 @@ Comment le SBOM vous aide-t-il à savoir si votre application est concernée  ?*
 
 ## 6. Mon apprentissage
 
-- **Ce que je savais déjà :** bases Docker, Git/GitHub , principes généraux de CI/CD, intégration de Gitleaks, Trivy, signature keyless Cosign, , synchronisation via runner self-hosted Windows
+- **Ce que je savais déjà :** bases Docker, Git/GitHub , principes généraux de CI/CD, intégration de Gitleaks, Trivy, signature keyless Cosign,  synchronisation via runner self-hosted Windows
 - **Ce que j'ai appris :**   Intégration de Syft/Grype en gates CI/CD, admission Kyverno, détection eBPF Falco et scan IaC Terraform.
 - **Difficultés rencontrées :** re-configuration du runner self-hosted 
 - **Notions à approfondir :** SLSA/Cloud Security
